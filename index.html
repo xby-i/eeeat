@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霓虹吃豆人 · 白色地图版</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #020617, #111827);
+      color: #eef6ff;
+    }
+    button { font: inherit; cursor: pointer; }
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .hidden { display: none !important; }
+    .menu-panel {
+      width: min(980px, 100%);
+      max-height: min(760px, 100%);
+      overflow: auto;
+      padding: 28px;
+      border-radius: 30px;
+      border: 1px solid rgba(100, 210, 255, 0.28);
+      background: rgba(7, 13, 30, 0.94);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.58);
+    }
+    .menu-title { text-align: center; margin-bottom: 24px; }
+    .menu-title h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 56px);
+      letter-spacing: 0.12em;
+      color: #ffd84d;
+      text-shadow: 0 0 20px rgba(255, 216, 77, 0.24);
+    }
+    .menu-title p { margin: 10px 0 0; color: #94a3b8; }
+    .mode-panel {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 16px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.045);
+    }
+    .mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: #94a3b8;
+    }
+    .mode-row span {
+      min-width: 80px;
+      color: #eef6ff;
+      font-weight: 800;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .level-card {
+      min-height: 140px;
+      padding: 18px;
+      color: #eef6ff;
+      text-align: left;
+      border-radius: 22px;
+      border: 1px solid rgba(88, 240, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .level-card:hover { background: rgba(88, 240, 255, 0.12); }
+    .level-card b { display: block; margin-bottom: 8px; color: #56f0ff; font-size: 18px; }
+    .level-card span { display: block; color: #94a3b8; line-height: 1.6; font-size: 14px; }
+    .game {
+      width: min(1180px, 100%);
+      height: min(790px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 16px;
+    }
+    .card, .side {
+      border: 1px solid rgba(100, 210, 255, 0.28);
+      background: rgba(7, 13, 30, 0.92);
+      border-radius: 26px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(14px);
+    }
+    .card {
+      padding: 16px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    h2 { margin: 0; font-size: clamp(22px, 3vw, 34px); letter-spacing: 0.08em; }
+    .sub { margin-top: 4px; color: #94a3b8; font-size: 12px; letter-spacing: 0.16em; }
+    .stats { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      min-width: 64px;
+      padding: 8px 10px;
+      text-align: center;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .pill b { display: block; color: #ffd84d; font-size: 18px; }
+    .pill small { color: #94a3b8; font-size: 11px; }
+    .board { position: relative; display: grid; place-items: center; min-height: 0; }
+    canvas {
+      width: min(100%, calc(100vh - 170px));
+      max-width: 650px;
+      aspect-ratio: 1 / 1;
+      background: #050816;
+      border-radius: 20px;
+      border: 3px solid rgba(88, 240, 255, 0.28);
+      box-shadow: 0 0 26px rgba(88, 240, 255, 0.12), inset 0 0 36px rgba(0, 0, 0, 0.65);
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    .notice {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(420px, 86%);
+      padding: 22px;
+      text-align: center;
+      border-radius: 22px;
+      border: 1px solid rgba(88, 240, 255, 0.26);
+      background: rgba(5, 10, 24, 0.9);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.58);
+      pointer-events: none;
+    }
+    .notice h3 { margin: 0 0 8px; color: #ffd84d; font-size: 28px; letter-spacing: 0.08em; }
+    .notice p { margin: 0; color: #94a3b8; line-height: 1.7; }
+    .bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .bar button, .menu-btn {
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+      padding: 12px 18px;
+      color: #eef6ff;
+      background: rgba(255, 255, 255, 0.07);
+      font-weight: 800;
+    }
+    .primary { color: #06101a !important; background: linear-gradient(135deg, #56f0ff, #ffd84d) !important; border: 0 !important; }
+    .pad { display: none; grid-template-columns: 76px 76px 76px; grid-template-rows: 50px 50px; justify-content: center; gap: 8px; margin-top: 10px; }
+    .pad button { color: #eef6ff; background: rgba(255,255,255,.08); border: 1px solid rgba(88,240,255,.23); border-radius: 16px; }
+    .up { grid-column: 2; } .left { grid-column: 1; grid-row: 2; } .down { grid-column: 2; grid-row: 2; } .right { grid-column: 3; grid-row: 2; }
+    .side { padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+    .side h3 { margin: 0; color: #56f0ff; font-size: 16px; letter-spacing: 0.12em; }
+    .box { padding: 14px; border-radius: 18px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); color: #94a3b8; line-height: 1.7; font-size: 14px; }
+    .legend { display: grid; gap: 8px; }
+    .legend-row { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 8px; }
+    .symbol { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #06101a; font-size: 13px; font-weight: 900; }
+    @media (max-width: 900px) {
+      .screen { padding: 8px; }
+      .game { height: 100%; grid-template-columns: 1fr; }
+      .side { display: none; }
+      .card { padding: 10px; border-radius: 20px; }
+      .top { align-items: flex-start; }
+      h2 { font-size: 20px; }
+      .sub { font-size: 10px; }
+      .pill { min-width: 56px; padding: 6px 7px; }
+      .pill b { font-size: 14px; }
+      .pill small { font-size: 10px; }
+      canvas { width: min(96vw, calc(100vh - 215px)); }
+      .pad { display: grid; }
+      .level-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section id="menuScreen" class="screen">
+    <div class="menu-panel">
+      <div class="menu-title">
+        <h1>霓虹吃豆人</h1>
+        <p>选择模式和关卡后进入地图，按方向键才会正式开始。</p>
+      </div>
+
+      <div class="mode-panel">
+        <div class="mode-row">
+          <span>游戏模式</span>
+          <button id="normalMode" class="menu-btn primary">普通模式</button>
+          <button id="nightMode" class="menu-btn">黑夜模式</button>
+        </div>
+
+        <div id="nightTools" class="mode-row hidden">
+          <span>黑夜辅助</span>
+          <button id="flashlightTool" class="menu-btn primary">手电筒：±30° / 7 格</button>
+          <button id="lanternTool" class="menu-btn">灯笼：半径 3 格</button>
+        </div>
+      </div>
+
+      <div id="levelGrid" class="level-grid"></div>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen hidden">
+    <main class="game">
+      <section class="card">
+        <div class="top">
+          <div>
+            <h2 id="stageName">霓虹吃豆人</h2>
+            <div class="sub">CROSS AREA PORTALS · ITEMS</div>
+          </div>
+          <div class="stats">
+            <div class="pill"><b id="score">0</b><small>分数</small></div>
+            <div class="pill"><b id="level">1</b><small>关卡</small></div>
+            <div class="pill"><b id="lives">3</b><small>生命</small></div>
+            <div class="pill"><b id="beans">0</b><small>剩余</small></div>
+            <div class="pill"><b id="effect">-</b><small>状态</small></div>
+          </div>
+        </div>
+
+        <div class="board">
+          <canvas id="game" width="650" height="650"></canvas>
+          <div id="notice" class="notice">
+            <h3 id="noticeTitle">READY?</h3>
+            <p id="noticeText">按任意方向键开始。</p>
+          </div>
+        </div>
+
+        <div class="bar">
+          <button id="backMenu">返回选关</button>
+          <button id="pause">暂停 / 继续</button>
+          <button id="restart" class="primary">重开本关</button>
+        </div>
+
+        <div class="pad">
+          <button class="up" data-dir="up">▲</button>
+          <button class="left" data-dir="left">◀</button>
+          <button class="down" data-dir="down">▼</button>
+          <button class="right" data-dir="right">▶</button>
+        </div>
+      </section>
+
+      <aside class="side">
+        <h3>道具</h3>
+        <div class="box legend">
+          <div class="legend-row"><span class="symbol" style="background:#56f0ff;">o</span><span>能量豆：幽灵变蓝，可反杀</span></div>
+          <div class="legend-row"><span class="symbol" style="background:#5dff9a;">S</span><span>疾风靴：玩家短时间 1.5 倍速</span></div>
+          <div class="legend-row"><span class="symbol" style="background:#ffd84d;">T</span><span>时间沙漏：幽灵暂停数拍</span></div>
+          <div class="legend-row"><span class="symbol" style="background:#ff9f43;">B</span><span>炸弹：清理周围豆子并加分</span></div>
+          <div class="legend-row"><span class="symbol" style="background:#ff4fd8;">L</span><span>生命心：生命 +1，上限 5</span></div>
+          <div class="legend-row"><span class="symbol" style="background:#a78bfa;">P</span><span>跨区传送门：切换到另一张区域地图</span></div>
+        </div>
+        <h3>规则</h3>
+        <div class="box">进入关卡后不会立刻开始，玩家第一次输入方向后才开始。玩家和幽灵基础速度一致；急速靴才会让玩家短时间 1.5 倍速。黑夜模式中只有 1 个敌人，玩家与敌人都会减速；手电筒看前方 7 格、角度 ±30°，灯笼以自身为中心半径 3 格。</div>
+      </aside>
+    </main>
+  </section>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const menuScreen = document.getElementById("menuScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const levelGrid = document.getElementById("levelGrid");
+    const normalModeBtn = document.getElementById("normalMode");
+    const nightModeBtn = document.getElementById("nightMode");
+    const nightToolsEl = document.getElementById("nightTools");
+    const flashlightToolBtn = document.getElementById("flashlightTool");
+    const lanternToolBtn = document.getElementById("lanternTool");
+    const scoreEl = document.getElementById("score");
+    const levelEl = document.getElementById("level");
+    const livesEl = document.getElementById("lives");
+    const beansEl = document.getElementById("beans");
+    const effectEl = document.getElementById("effect");
+    const stageNameEl = document.getElementById("stageName");
+    const notice = document.getElementById("notice");
+    const noticeTitle = document.getElementById("noticeTitle");
+    const noticeText = document.getElementById("noticeText");
+
+    const GRID_SIZE = 21;
+    const CANVAS_SIZE = 650;
+    const TILE_SIZE = CANVAS_SIZE / GRID_SIZE;
+    const BASE_TICK_MS = 205;
+    const NIGHT_TICK_MS = 285;
+
+    const DIRECTIONS = {
+      left: [-1, 0],
+      right: [1, 0],
+      up: [0, -1],
+      down: [0, 1],
+    };
+    const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
+    const ITEM_LABELS = { S: "疾风", T: "暂停", B: "炸弹", L: "生命" };
+    const ITEM_COLORS = { S: "#5dff9a", T: "#ffd84d", B: "#ff9f43", L: "#ff4fd8", P: "#a78bfa", o: "#56f0ff" };
+    const MAP_THEMES = {
+      normal: {
+        background: "#050816",
+        wallStroke: "#ffffff",
+        wallFill: "rgba(255,255,255,0.18)",
+        wallShadow: "rgba(255, 255, 255, 0.32)",
+        wallLineWidth: 3,
+      },
+      night: {
+        background: "#020617",
+        wallStroke: "#ffffff",
+        wallFill: "rgba(255,255,255,0.26)",
+        wallShadow: "rgba(255, 255, 255, 0.45)",
+        wallLineWidth: 4,
+      },
+    };
+
+    function currentMapTheme() {
+      return isNightMode ? MAP_THEMES.night : MAP_THEMES.normal;
+    }
+
+    const LEVELS = [
+      {
+        name: "经典双城",
+        desc: "两个城区，通过传送门切换区域。",
+        areas: [
+          [
+            "#####################",
+            "#.........#.........#",
+            "#o###.###.#.###.###o#",
+            "#.#.....#.#.#.....#.#",
+            "#.#.###.#.#.#.###.#.#",
+            "#....S..............#",
+            "###.#.###.#.###.#.###",
+            "#...#.....#.....#...#",
+            "#.#####.#####.#####.#",
+            "#......... .........#",
+            " ....###..P..###.... ",
+            "#......... .........#",
+            "#.#####.#####.#####.#",
+            "#...#.....#.....#...#",
+            "###.#.###.#.###.#.###",
+            "#................B..#",
+            "#.#.###.#.#.#.###.#.#",
+            "#.#.....#.#.#.....#.#",
+            "#o###.###.#.###.###o#",
+            "#.........#.........#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o.......#.......o..#",
+            "#.###.##.#.##.###.#.#",
+            "#..P..#.....#..T..#.#",
+            "###.#.#.###.#.#.###.#",
+            "#...#.........#.....#",
+            "#.#####.###.#####.#.#",
+            "#.......# #.......#.#",
+            "###.###.# #.###.###.#",
+            "#.......   .........#",
+            " ....###.....###.... ",
+            "#.........   .......#",
+            "#.###.###.# #.###.###",
+            "#.#.......# #.......#",
+            "#.#.#####.###.#####.#",
+            "#.....#.........#...#",
+            "#.###.#.#.#.#.#.#.###",
+            "#.#..B..#.#.#.....#.#",
+            "#.#.###.##.##.###.#.#",
+            "#..o.......#...S...o#",
+            "#####################",
+          ],
+        ],
+      },
+      {
+        name: "开放庭院",
+        desc: "庭院区与回廊区交替，空间更开阔。",
+        areas: [
+          [
+            "#####################",
+            "#o.................o#",
+            "#.###.###.###.###.###",
+            "#...#.....#.....#...#",
+            "###.#.###.#.###.#.#.#",
+            "#.....#...T...#.....#",
+            "#.###.#.#####.#.###.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.......  P  .......#",
+            " ....###.....###.... ",
+            "#.......     .......#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.###.#.#####.#.###.#",
+            "#.....#...B...#.....#",
+            "#.#.#.###.#.###.#.###",
+            "#...#.....#.....#...#",
+            "###.###.###.###.###.#",
+            "#o......S..........o#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o...#.......#...S.o#",
+            "#.##.#.#####.#.##.#.#",
+            "#....#...P...#....#.#",
+            "####.###.#.###.####.#",
+            "#........#........B.#",
+            "#.######.#.######.#.#",
+            "#.#...............#.#",
+            "#.#.####.###.####.#.#",
+            "#.......     .......#",
+            " ....###.....###.... ",
+            "#.......     .......#",
+            "#.#.####.###.####.#.#",
+            "#.#...............#.#",
+            "#.#.######.######.#.#",
+            "#.T......#.........#",
+            "#.####.###.#.###.####",
+            "#.#....#.......#....#",
+            "#.#.##.#.#####.#.##.#",
+            "#o.S...#.......#...o#",
+            "#####################",
+          ],
+        ],
+      },
+      {
+        name: "镜像双城",
+        desc: "左右镜像迷宫，传送门用于跨区绕后。",
+        areas: [
+          [
+            "#####################",
+            "#o.......#.......o..#",
+            "#.###.#.###.#.###.#.#",
+            "#...#.#..P..#.#...#.#",
+            "###.#.#######.#.###.#",
+            "#.....S.....T.......#",
+            "#.###.###.#.###.###.#",
+            "#.#.....#.#.#.....#.#",
+            "#.#.###.#.#.#.###.#.#",
+            "#.......   .......B.#",
+            " ....###.....###.... ",
+            "#.B.....   .........#",
+            "#.#.###.#.#.#.###.#.#",
+            "#.#.....#.#.#.....#.#",
+            "#.###.###.#.###.###.#",
+            "#.......T.....S.....#",
+            "#.###.#.#######.#.###",
+            "#.#...#.....#.#...#.#",
+            "#.#.###.#.###.#.###.#",
+            "#..o.......#.......o#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o..S....#....T...o#",
+            "#.#####.#.#.#####.#.#",
+            "#.....#.#.#.#.....#.#",
+            "###.#.#.#.#.#.#.###.#",
+            "#...#...P.P...#.....#",
+            "#.###.#######.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.....#     #.....B.#",
+            " ....##.....##....  ",
+            "#.B...#     #.....#.#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#######.###.#",
+            "#.....#.........#...#",
+            "#.###.#.#.#.#.#.#.###",
+            "#.#.....#.#.#.#.....#",
+            "#.#.#####.#.#####.#.#",
+            "#o...T....#....S..o#",
+            "#####################",
+          ],
+        ],
+      },
+      {
+        name: "四域迷宫",
+        desc: "四个区域循环传送，适合利用道具打路线。",
+        areas: [
+          [
+            "#####################",
+            "#o.......#.......o..#",
+            "#.###.###.#.###.###.#",
+            "#...#.....P.....#...#",
+            "###.#.###.#.###.#.###",
+            "#.....S.......T.....#",
+            "#.#####.###.#####.#.#",
+            "#.......# #.......#.#",
+            "###.###.# #.###.###.#",
+            "#......... .........#",
+            " ....###.....###.... ",
+            "#......... .........#",
+            "#.###.###.#.###.###.#",
+            "#.#...............#.#",
+            "#.#.#####.###.#####.#",
+            "#.....B.........S...#",
+            "###.#.###.#.###.#.###",
+            "#...#.....#.....#...#",
+            "#.###.###.#.###.###.#",
+            "#o.......#.......o..#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o...T.........S...o#",
+            "#.###.#####.#####.#.#",
+            "#...#.....#.....#...#",
+            "###.###.#.#.#.###.###",
+            "#.......#P#.......B.#",
+            "#.#####.#.#.#####.#.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.......     .......#",
+            " ....###.....###.... ",
+            "#.......     .......#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.#.#####.#.#####.#.#",
+            "#.B.......#.......#.#",
+            "###.###.#.#.#.###.###",
+            "#...#.....#.....#...#",
+            "#.#.#####.#####.###.#",
+            "#o...S.........T...o#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o.................o#",
+            "#.#####.###.#####.#.#",
+            "#.....#.....#.....#.#",
+            "###.#.#.###.#.#.###.#",
+            "#...#...S.P...#.....#",
+            "#.###.#######.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.......     .......#",
+            " ....###.....###.... ",
+            "#.......     .......#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#######.###.#",
+            "#.....#...B.....#...#",
+            "#.###.#.###.#.#.#.###",
+            "#.#.....#.....#.....#",
+            "#.#.#####.###.#####.#",
+            "#o.................o#",
+            "#####################",
+          ],
+        ],
+      },
+      {
+        name: "终局传送阵",
+        desc: "传送门密集，难度最高。",
+        areas: [
+          [
+            "#####################",
+            "#o..S....#....T...o#",
+            "#.#####.#.#.#####.#.#",
+            "#.....#.#.#.#.....#.#",
+            "###.#.#.#.#.#.#.###.#",
+            "#...#...P.P...#.....#",
+            "#.###.#######.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.....#     #.....B.#",
+            " ....##.....##....  ",
+            "#.B...#     #.....#.#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.#.###.#######.###.#",
+            "#.....#...P.P...#...#",
+            "#.###.#.#.#.#.#.#.###",
+            "#.#.....#.#.#.#.....#",
+            "#.#.#####.#.#####.#.#",
+            "#o...T....#....S..o#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o.......P.......o..#",
+            "#.###.###.#.###.###.#",
+            "#.#.....#.#.#.....#.#",
+            "#.#.###.#.#.#.###.#.#",
+            "#...S...........T...#",
+            "###.#.###.#.###.#.###",
+            "#...#.....#.....#...#",
+            "#.#####.#####.#####.#",
+            "#......... .........#",
+            " ....###.....###.... ",
+            "#......... .........#",
+            "#.#####.#####.#####.#",
+            "#...#.....#.....#...#",
+            "###.#.###.#.###.#.###",
+            "#...T...........S...#",
+            "#.#.###.#.#.#.###.#.#",
+            "#.#.....#.#.#.....#.#",
+            "#.###.###.#.###.###.#",
+            "#..o.......P.......o#",
+            "#####################",
+          ],
+          [
+            "#####################",
+            "#o...B.........L...o#",
+            "#.###.#####.#####.#.#",
+            "#...#.....#.....#...#",
+            "###.#.###.#.###.#.###",
+            "#.....#...P...#.....#",
+            "#.###.#.#####.#.###.#",
+            "#.#...............#.#",
+            "#.#.###.#####.###.#.#",
+            "#.......     .......#",
+            " ....###.....###.... ",
+            "#.......     .......#",
+            "#.#.###.#####.###.#.#",
+            "#.#...............#.#",
+            "#.###.#.#####.#.###.#",
+            "#.....#...P...#.....#",
+            "###.#.###.#.###.#.###",
+            "#...#.....#.....#...#",
+            "#.#.#####.#####.###.#",
+            "#o...L.........B...o#",
+            "#####################",
+          ],
+        ],
+      },
+    ];
+
+    let map = [];
+    let runMaps = [];
+    let player;
+    let ghosts = [];
+    let particles = [];
+    let timer = null;
+    let audio = null;
+    let score = 0;
+    let level = 1;
+    let area = 0;
+    let lives = 3;
+    let beans = 0;
+    let running = false;
+    let waitingForFirstMove = true;
+    let paused = false;
+    let frightTicks = 0;
+    let speedTicks = 0;
+    let freezeTicks = 0;
+    let combo = 0;
+    let ghostMoveCounter = 0;
+    let portalCooldown = 0;
+    let isNightMode = false;
+    let nightTool = "flashlight";
+
+    function buildMenu() {
+      levelGrid.innerHTML = "";
+      LEVELS.forEach((data, index) => {
+        const button = document.createElement("button");
+        button.className = "level-card";
+        button.innerHTML = `<b>${index + 1}. ${data.name}</b><span>${data.desc}</span>`;
+        button.addEventListener("click", () => enterLevel(index + 1));
+        levelGrid.appendChild(button);
+      });
+    }
+
+    function enterLevel(selectedLevel) {
+      ensureAudio();
+      score = 0;
+      level = selectedLevel;
+      area = 0;
+      lives = 3;
+      runMaps = LEVELS[level - 1].areas.map((areaMap) => {
+        const areaGrid = areaMap.map((row) => normalizeRow(row).split(""));
+        removeDeadEnds(areaGrid);
+        return areaGrid;
+      });
+      running = true;
+      waitingForFirstMove = true;
+      paused = false;
+      loadArea(true);
+      menuScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      showNotice("READY?", "按任意方向键开始。进入关卡后不会自动开跑。");
+      restartTimer();
+    }
+
+    function loadArea(resetPlayer) {
+      if (runMaps.length === 0) {
+        runMaps = LEVELS[level - 1].areas.map((areaMap) =>
+          areaMap.map((row) => normalizeRow(row).split(""))
+        );
+      }
+
+      map = runMaps[area];
+      beans = countAllBeans();
+      frightTicks = 0;
+      speedTicks = 0;
+      freezeTicks = 0;
+      combo = 0;
+      particles = [];
+      ghostMoveCounter = 0;
+      portalCooldown = 0;
+
+      if (resetPlayer || !player) {
+        player = { x: 10, y: 15, dir: "left", want: "left", anim: 0, trail: [] };
+      } else {
+        player.x = 10;
+        player.y = 15;
+        player.trail = [];
+      }
+
+      ghosts = createGhostsForCurrentMode();
+      updateUI();
+      draw();
+    }
+
+    function removeDeadEnds(areaMap) {
+      // 自动打通明显死路：保留外墙结构，反复检查内部通道，
+      // 如果某个可走格只有 0/1 个出口，就在邻近墙体上开一个口。
+      // 这样每张区域图都会更像迷宫环路，不会出现进去出不来的单向死胡同。
+      let changed = true;
+      let safety = 0;
+
+      while (changed && safety < 200) {
+        changed = false;
+        safety++;
+
+        for (let y = 1; y < GRID_SIZE - 1; y++) {
+          for (let x = 1; x < GRID_SIZE - 1; x++) {
+            if (!isWalkableSymbol(areaMap[y][x])) {
+              continue;
+            }
+
+            const exits = countOpenNeighbors(areaMap, x, y);
+            if (exits > 1) {
+              continue;
+            }
+
+            const wallToOpen = chooseWallToOpen(areaMap, x, y);
+            if (wallToOpen) {
+              areaMap[wallToOpen.y][wallToOpen.x] = ".";
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+
+    function isWalkableSymbol(symbol) {
+      return symbol !== "#";
+    }
+
+    function countOpenNeighbors(areaMap, x, y) {
+      return Object.values(DIRECTIONS).filter(([dx, dy]) => {
+        return isWalkableSymbol(areaMap[y + dy]?.[x + dx]);
+      }).length;
+    }
+
+    function chooseWallToOpen(areaMap, x, y) {
+      const preferred = Object.values(DIRECTIONS)
+        .map(([dx, dy]) => ({ x: x + dx, y: y + dy, dx, dy }))
+        .filter((point) => {
+          if (point.x <= 0 || point.x >= GRID_SIZE - 1 || point.y <= 0 || point.y >= GRID_SIZE - 1) {
+            return false;
+          }
+          return areaMap[point.y][point.x] === "#";
+        })
+        .sort((a, b) => {
+          const aBehind = areaMap[a.y + a.dy]?.[a.x + a.dx] === "#" ? 1 : 0;
+          const bBehind = areaMap[b.y + b.dy]?.[b.x + b.dx] === "#" ? 1 : 0;
+          return aBehind - bBehind;
+        });
+
+      return preferred[0] || null;
+    }
+
+    function normalizeRow(row) {
+      return row.length > GRID_SIZE ? row.slice(0, GRID_SIZE) : row.padEnd(GRID_SIZE, " ");
+    }
+
+    function createGhost(x, y, color) {
+      return { x, y, dir: randomItem(["left", "right", "up", "down"]), color, home: 0 };
+    }
+
+    function createGhostsForCurrentMode() {
+      if (isNightMode) {
+        return [createGhost(10, 9, "#ff5b6e")];
+      }
+
+      return [
+        createGhost(10, 9, "#ff5b6e"),
+        createGhost(9, 9, "#ff4fd8"),
+        createGhost(11, 9, "#56f0ff"),
+        createGhost(10, 10, "#ff9f43"),
+      ];
+    }
+
+    function countBeansInMap(areaMap) {
+      let total = 0;
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          if (areaMap[y][x] === "." || areaMap[y][x] === "o") total++;
+        }
+      }
+      return total;
+    }
+
+    function countAllBeans() {
+      return runMaps.reduce((sum, areaMap) => sum + countBeansInMap(areaMap), 0);
+    }
+
+    function restartTimer() {
+      clearInterval(timer);
+      timer = setInterval(step, isNightMode ? NIGHT_TICK_MS : BASE_TICK_MS);
+    }
+
+    function step() {
+      if (!running || paused || waitingForFirstMove) return;
+      frightTicks = Math.max(0, frightTicks - 1);
+      speedTicks = Math.max(0, speedTicks - 1);
+      freezeTicks = Math.max(0, freezeTicks - 1);
+      portalCooldown = Math.max(0, portalCooldown - 1);
+
+      const playerMoves = speedTicks > 0 ? 2 : 1;
+      for (let i = 0; i < playerMoves; i++) {
+        movePlayer();
+        eatNearPlayer();
+        usePortalIfNeeded();
+        checkHit();
+      }
+
+      if (freezeTicks === 0) {
+        ghostMoveCounter++;
+        ghosts.forEach(moveGhost);
+      }
+
+      checkHit();
+      updateParticles();
+      if (beans <= 0) clearAreaOrStage();
+      updateUI();
+      draw();
+    }
+
+    function movePlayer() {
+      let [dx, dy] = DIRECTIONS[player.want];
+      let nx = player.x + dx;
+      let ny = player.y + dy;
+      if (passable(nx, ny)) {
+        player.dir = player.want;
+        moveTo(nx, ny);
+      } else {
+        [dx, dy] = DIRECTIONS[player.dir];
+        nx = player.x + dx;
+        ny = player.y + dy;
+        if (passable(nx, ny)) moveTo(nx, ny);
+      }
+      player.anim++;
+    }
+
+    function moveTo(x, y) {
+      const oldX = player.x;
+      const oldY = player.y;
+      player.x = wrapX(x);
+      player.y = y;
+      player.trail = [{ x: oldX, y: oldY }, { x: player.x, y: player.y }];
+    }
+
+    function eatNearPlayer() {
+      [{ x: player.x, y: player.y }, ...player.trail].forEach((point) => eatTileAt(point.x, point.y));
+    }
+
+    function eatTileAt(x, y) {
+      x = wrapX(x);
+      if (y < 0 || y >= GRID_SIZE) return;
+      const value = map[y][x];
+      if (value === "." || value === "o") return eatBeanAt(x, y, value);
+      if (ITEM_LABELS[value]) useItemAt(x, y, value);
+    }
+
+    function eatBeanAt(x, y, value) {
+      map[y][x] = " ";
+      beans = countAllBeans();
+      if (value === "o") {
+        score += 50;
+        frightTicks = 46;
+        combo = 0;
+        burst(centerX(x), centerY(y), "#56f0ff", 18);
+        beep(760, 0.06, "sine", 0.025);
+      } else {
+        score += 10;
+      }
+    }
+
+    function useItemAt(x, y, item) {
+      map[y][x] = " ";
+      score += 80;
+      burst(centerX(x), centerY(y), ITEM_COLORS[item], 22);
+      beep(620, 0.06, "triangle", 0.025);
+      if (item === "S") speedTicks = 16;
+      if (item === "T") freezeTicks = 28;
+      if (item === "B") explodeAround(x, y);
+      if (item === "L") lives = Math.min(5, lives + 1);
+    }
+
+    function explodeAround(cx, cy) {
+      for (let y = cy - 2; y <= cy + 2; y++) {
+        for (let x = cx - 2; x <= cx + 2; x++) {
+          if (y < 0 || y >= GRID_SIZE) continue;
+          const wrappedX = wrapX(x);
+          const value = map[y][wrappedX];
+          if (value === "." || value === "o") {
+            map[y][wrappedX] = " ";
+            beans = countAllBeans();
+            score += value === "o" ? 50 : 10;
+          }
+        }
+      }
+    }
+
+    function usePortalIfNeeded() {
+      if (portalCooldown > 0 || map[player.y][player.x] !== "P") return;
+      const levelData = LEVELS[level - 1];
+      area = (area + 1) % levelData.areas.length;
+      loadArea(false);
+      portalCooldown = 6;
+      waitingForFirstMove = true;
+      showNotice("AREA SHIFT", `已传送到区域 ${area + 1} / ${levelData.areas.length}，按方向键继续。`);
+      burst(centerX(player.x), centerY(player.y), "#a78bfa", 24);
+      beep(520, 0.08, "sine", 0.02);
+    }
+
+    function clearAreaOrStage() {
+      paused = true;
+      showNotice("STAGE CLEAR", "本关所有区域清理完成！按重开本关或返回选关。 ");
+    }
+
+    function moveGhost(ghost) {
+      if (ghost.home > 0) {
+        ghost.home--;
+        if (ghost.home === 0) {
+          ghost.x = 10;
+          ghost.y = 9;
+        }
+        return;
+      }
+      let choices = Object.keys(DIRECTIONS).filter((direction) => {
+        const [dx, dy] = DIRECTIONS[direction];
+        return direction !== OPPOSITE[ghost.dir] && passable(ghost.x + dx, ghost.y + dy);
+      });
+      if (choices.length === 0) choices = [OPPOSITE[ghost.dir]];
+      const target = frightTicks > 0 ? { x: GRID_SIZE - 1 - player.x, y: GRID_SIZE - 1 - player.y } : { x: player.x, y: player.y };
+      choices.sort((a, b) => distanceAfterMove(ghost, a, target) - distanceAfterMove(ghost, b, target));
+      ghost.dir = frightTicks > 0 && Math.random() < 0.35 ? randomItem(choices) : choices[0];
+      const [dx, dy] = DIRECTIONS[ghost.dir];
+      ghost.x = wrapX(ghost.x + dx);
+      ghost.y += dy;
+    }
+
+    function distanceAfterMove(ghost, direction, target) {
+      const [dx, dy] = DIRECTIONS[direction];
+      return Math.abs(ghost.x + dx - target.x) + Math.abs(ghost.y + dy - target.y);
+    }
+
+    function checkHit() {
+      for (const ghost of ghosts) {
+        if (ghost.home > 0 || ghost.x !== player.x || ghost.y !== player.y) continue;
+        if (frightTicks > 0) {
+          combo++;
+          score += 200 * combo;
+          burst(centerX(ghost.x), centerY(ghost.y), "#56f0ff", 24);
+          ghost.home = 18;
+          beep(930, 0.05, "sine", 0.025);
+        } else {
+          loseLife();
+          break;
+        }
+      }
+    }
+
+    function loseLife() {
+      lives--;
+      burst(centerX(player.x), centerY(player.y), "#ffd84d", 26);
+      beep(130, 0.12, "sawtooth", 0.025);
+      if (lives <= 0) {
+        running = false;
+        clearInterval(timer);
+        showNotice("GAME OVER", `最终得分：${score}。返回选关或重开本关。`);
+        return;
+      }
+      player.x = 10;
+      player.y = 15;
+      player.dir = "left";
+      player.want = "left";
+      player.trail = [];
+      waitingForFirstMove = true;
+      speedTicks = 0;
+      freezeTicks = 0;
+      frightTicks = 0;
+      ghosts = createGhostsForCurrentMode();
+      showNotice("READY?", "损失一条生命，按方向键继续。 ");
+    }
+
+    function passable(x, y) {
+      if (x < 0 || x >= GRID_SIZE) return true;
+      if (y < 0 || y >= GRID_SIZE) return false;
+      return map[y][x] !== "#";
+    }
+
+    function wrapX(x) {
+      if (x < 0) return GRID_SIZE - 1;
+      if (x >= GRID_SIZE) return 0;
+      return x;
+    }
+
+    function setDirection(direction) {
+      if (!player) return;
+      player.want = direction;
+      if (waitingForFirstMove && running && !paused) {
+        waitingForFirstMove = false;
+        notice.classList.add("hidden");
+      }
+    }
+
+    function showNotice(title, text) {
+      noticeTitle.textContent = title;
+      noticeText.innerHTML = text;
+      notice.classList.remove("hidden");
+    }
+
+    function togglePause() {
+      if (!running || waitingForFirstMove) return;
+      paused = !paused;
+      if (paused) showNotice("PAUSED", "暂停中，点击暂停按钮或按 Space 继续。 ");
+      else notice.classList.add("hidden");
+    }
+
+    function updateUI() {
+      const levelData = LEVELS[level - 1];
+      stageNameEl.textContent = `${levelData.name} · 区域 ${area + 1}/${levelData.areas.length}`;
+      scoreEl.textContent = score;
+      levelEl.textContent = level;
+      livesEl.textContent = lives;
+      beansEl.textContent = beans;
+      effectEl.textContent = currentEffectText();
+    }
+
+    function currentEffectText() {
+      if (speedTicks > 0) return "疾风";
+      if (freezeTicks > 0) return "暂停";
+      if (frightTicks > 0) return "反杀";
+      if (isNightMode) return nightTool === "flashlight" ? "手电" : "灯笼";
+      return "-";
+    }
+
+    function draw() {
+      const theme = currentMapTheme();
+      ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      ctx.fillStyle = theme.background;
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      drawMaze();
+      drawBeansAndItems();
+      ghosts.forEach(drawGhost);
+      drawPlayer();
+      drawParticles();
+      drawNightMask();
+      drawNightPositionMarkers();
+    }
+
+    function drawMaze() {
+      const theme = currentMapTheme();
+      ctx.lineWidth = theme.wallLineWidth;
+      ctx.strokeStyle = theme.wallStroke;
+      ctx.fillStyle = theme.wallFill;
+      ctx.shadowColor = theme.wallShadow;
+      ctx.shadowBlur = isNightMode ? 10 : 4;
+
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          if (map[y][x] === "#") {
+            roundRect(x * TILE_SIZE + 4, y * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8, 7);
+            if (theme.wallFill !== "transparent") ctx.fill();
+            ctx.stroke();
+          }
+          if (map[y][x] === "P") drawPortal(x, y);
+        }
+      }
+
+      ctx.shadowBlur = 0;
+    }
+
+    function drawBeansAndItems() {
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          const value = map[y][x];
+          if (value === ".") {
+            ctx.fillStyle = "#ffe9a6";
+            circle(centerX(x), centerY(y), 3);
+          }
+          if (value === "o") drawItemCircle(x, y, "#56f0ff", "o", 7);
+          if (ITEM_LABELS[value]) drawItemCircle(x, y, ITEM_COLORS[value], value, 9);
+        }
+      }
+    }
+
+    function drawPortal(x, y) {
+      const px = centerX(x);
+      const py = centerY(y);
+      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(px, py, TILE_SIZE * 0.32, TILE_SIZE * 0.2, Math.PI / 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#a78bfa";
+      circle(px, py, 3);
+    }
+
+    function drawItemCircle(x, y, color, label, radius) {
+      ctx.fillStyle = color;
+      circle(centerX(x), centerY(y), radius);
+      ctx.fillStyle = "#06101a";
+      ctx.font = "bold 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, centerX(x), centerY(y) + 0.5);
+    }
+
+    function drawPlayer() {
+      drawPlayerShape(centerX(player.x), centerY(player.y), player.dir, player.anim, TILE_SIZE * 0.38);
+    }
+
+    function drawPlayerShape(x, y, direction, anim, radius) {
+      const baseAngle = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[direction];
+      const mouth = 0.26 + Math.abs(Math.sin(anim * 0.45)) * 0.22;
+      ctx.fillStyle = speedTicks > 0 ? "#5dff9a" : "#ffd84d";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, radius, baseAngle + mouth, baseAngle + Math.PI * 2 - mouth);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGhost(ghost) {
+      if (ghost.home > 0) return;
+      drawGhostShape(centerX(ghost.x), centerY(ghost.y), TILE_SIZE * 0.36, ghost);
+    }
+
+    function drawGhostShape(x, y, radius, ghost) {
+      ctx.fillStyle = freezeTicks > 0 ? "#ffd84d" : frightTicks > 0 ? "#4f8cff" : ghost.color;
+      ctx.beginPath();
+      ctx.arc(x, y - radius * 0.05, radius, Math.PI, 0);
+      ctx.lineTo(x + radius, y + radius * 0.48);
+      for (let i = 0; i < 3; i++) {
+        ctx.lineTo(x + radius - (i * 2 + 1) * radius / 3, y + radius * 0.25);
+        ctx.lineTo(x + radius - (i * 2 + 2) * radius / 3, y + radius * 0.48);
+      }
+      ctx.lineTo(x - radius, y + radius * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      circle(x - radius * 0.34, y - radius * 0.1, radius * 0.16);
+      circle(x + radius * 0.34, y - radius * 0.1, radius * 0.16);
+      ctx.fillStyle = "#0f172a";
+      circle(x - radius * 0.3, y - radius * 0.08, radius * 0.07);
+      circle(x + radius * 0.38, y - radius * 0.08, radius * 0.07);
+    }
+
+    function burst(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.3 + Math.random() * 3;
+        particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 18 + Math.random() * 16, color, radius: 1.6 + Math.random() * 2 });
+      }
+    }
+
+    function updateParticles() {
+      particles.forEach((p) => { p.x += p.vx; p.y += p.vy; p.life--; });
+      particles = particles.filter((p) => p.life > 0);
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / 34);
+        ctx.fillStyle = p.color;
+        circle(p.x, p.y, p.radius);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+
+    function drawNightMask() {
+      if (!isNightMode || !player) return;
+
+      const visibleTiles = nightTool === "flashlight"
+        ? flashlightTiles()
+        : lanternTiles();
+
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.95)";
+      ctx.beginPath();
+      ctx.rect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      for (const tile of visibleTiles) {
+        addRevealRect(tile.x, tile.y);
+      }
+
+      ctx.fill("evenodd");
+      ctx.restore();
+    }
+
+    function flashlightTiles() {
+      const tiles = [{ x: player.x, y: player.y }];
+      const [forwardX, forwardY] = DIRECTIONS[player.dir];
+      const maxDistance = 7;
+      const maxAngleCos = Math.cos(30 * Math.PI / 180);
+
+      for (let dy = -maxDistance; dy <= maxDistance; dy++) {
+        for (let dx = -maxDistance; dx <= maxDistance; dx++) {
+          if (dx === 0 && dy === 0) {
+            continue;
+          }
+
+          const distance = Math.hypot(dx, dy);
+          if (distance > maxDistance) {
+            continue;
+          }
+
+          const projection = dx * forwardX + dy * forwardY;
+          if (projection <= 0) {
+            continue;
+          }
+
+          const angleCos = projection / distance;
+          if (angleCos >= maxAngleCos) {
+            tiles.push({ x: wrapX(player.x + dx), y: player.y + dy });
+          }
+        }
+      }
+
+      return tiles;
+    }
+
+    function lanternTiles() {
+      const tiles = [];
+      const radius = 3;
+
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (Math.hypot(dx, dy) <= radius + 0.001) {
+            tiles.push({ x: wrapX(player.x + dx), y: player.y + dy });
+          }
+        }
+      }
+
+      return tiles;
+    }
+
+    function addRevealRect(x, y) {
+      if (y < 0 || y >= GRID_SIZE) return;
+
+      // 黑夜视野按“格子”整块揭开，不再向相邻格子溢出。
+      // 之前手电筒为了让光束显得更宽，给可见格子加了 padding，
+      // 会把相邻墙体只露出一小截，看起来像地图方块显示不全。
+      // 这里改成和灯笼一致：只要某一格被照亮，就完整显示这一整格。
+      ctx.rect(
+        x * TILE_SIZE,
+        y * TILE_SIZE,
+        TILE_SIZE,
+        TILE_SIZE
+      );
+    }
+
+    function drawNightPositionMarkers() {
+      if (!isNightMode || !player) return;
+
+      drawNightPlayerMarker();
+
+      ghosts.forEach((ghost) => {
+        if (ghost.home <= 0) {
+          drawNightGhostMarker(ghost);
+        }
+      });
+    }
+
+    function drawNightPlayerMarker() {
+      const px = centerX(player.x);
+      const py = centerY(player.y);
+
+      ctx.save();
+      ctx.shadowColor = "rgba(255,216,77,0.9)";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "rgba(255,216,77,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, TILE_SIZE * 0.48, 0, Math.PI * 2);
+      ctx.stroke();
+      drawPlayerShape(px, py, player.dir, player.anim, TILE_SIZE * 0.34);
+      ctx.restore();
+    }
+
+    function drawNightGhostMarker(ghost) {
+      const px = centerX(ghost.x);
+      const py = centerY(ghost.y);
+
+      ctx.save();
+      ctx.shadowColor = "rgba(255,91,110,0.9)";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "rgba(255,91,110,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, TILE_SIZE * 0.48, 0, Math.PI * 2);
+      ctx.stroke();
+      drawGhostShape(px, py, TILE_SIZE * 0.31, ghost);
+      ctx.restore();
+    }
+
+    function centerX(x) { return (x + 0.5) * TILE_SIZE; }
+    function centerY(y) { return (y + 0.5) * TILE_SIZE; }
+    function circle(x, y, radius) { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); }
+    function roundRect(x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+    }
+    function randomItem(items) { return items[Math.floor(Math.random() * items.length)]; }
+    function ensureAudio() { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); }
+    function beep(frequency, duration, type, gainValue) {
+      if (!audio) return;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(gainValue, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + duration);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start();
+      oscillator.stop(audio.currentTime + duration);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowup", "w"].includes(key)) { event.preventDefault(); setDirection("up"); }
+      if (["arrowdown", "s"].includes(key)) { event.preventDefault(); setDirection("down"); }
+      if (["arrowleft", "a"].includes(key)) { event.preventDefault(); setDirection("left"); }
+      if (["arrowright", "d"].includes(key)) { event.preventDefault(); setDirection("right"); }
+      if (key === " " || key === "p") { event.preventDefault(); togglePause(); }
+      if (key === "r" && !menuScreen.classList.contains("hidden")) return;
+      if (key === "r") enterLevel(level);
+    });
+
+    document.querySelectorAll("[data-dir]").forEach((button) => button.addEventListener("pointerdown", () => setDirection(button.dataset.dir)));
+    let touchStart = null;
+    canvas.addEventListener("pointerdown", (event) => { touchStart = { x: event.clientX, y: event.clientY }; });
+    canvas.addEventListener("pointerup", (event) => {
+      if (!touchStart) return;
+      const dx = event.clientX - touchStart.x;
+      const dy = event.clientY - touchStart.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+        setDirection(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      }
+      touchStart = null;
+    });
+
+    document.getElementById("pause").addEventListener("click", togglePause);
+    document.getElementById("restart").addEventListener("click", () => enterLevel(level));
+    normalModeBtn.addEventListener("click", () => {
+      isNightMode = false;
+      nightToolsEl.classList.add("hidden");
+      normalModeBtn.classList.add("primary");
+      nightModeBtn.classList.remove("primary");
+    });
+
+    nightModeBtn.addEventListener("click", () => {
+      isNightMode = true;
+      nightToolsEl.classList.remove("hidden");
+      nightModeBtn.classList.add("primary");
+      normalModeBtn.classList.remove("primary");
+    });
+
+    flashlightToolBtn.addEventListener("click", () => {
+      nightTool = "flashlight";
+      flashlightToolBtn.classList.add("primary");
+      lanternToolBtn.classList.remove("primary");
+    });
+
+    lanternToolBtn.addEventListener("click", () => {
+      nightTool = "lantern";
+      lanternToolBtn.classList.add("primary");
+      flashlightToolBtn.classList.remove("primary");
+    });
+
+    document.getElementById("backMenu").addEventListener("click", () => {
+      running = false;
+      clearInterval(timer);
+      gameScreen.classList.add("hidden");
+      menuScreen.classList.remove("hidden");
+    });
+
+    buildMenu();
+  </script>
+</body>
+</html>
